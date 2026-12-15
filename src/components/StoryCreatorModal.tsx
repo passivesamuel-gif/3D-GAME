@@ -57,7 +57,7 @@ export function StoryCreatorModal({ open, controller, onClose }: StoryCreatorMod
     },
   ]);
   const [decisionPrompt, setDecisionPrompt] = useState('Choose how the scene resolves:');
-  const [matchFollowUp, setMatchFollowUp] = useState<MatchType>('steel_cage');
+  const [matchFollowUp, setMatchFollowUp] = useState<MatchType>('no_dq');
   const [endingSummary, setEndingSummary] = useState('A defining chapter in your custom APEX rivalry.');
 
   if (!open) return null;

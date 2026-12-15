@@ -1511,7 +1511,7 @@ export class StoryManager {
       week: this.week,
       opponentId: nextRival.id,
       opponentName: nextRival.name,
-      matchType: this.contenderRank <= 1 ? 'championship' : 'steel_cage',
+      matchType: this.contenderRank <= 1 ? 'championship' : 'no_dq',
       titleOnTheLine: this.contenderRank <= 1,
       status: 'offered',
     });

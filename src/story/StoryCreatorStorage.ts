@@ -112,7 +112,7 @@ export const BUILT_IN_STORY_EPISODES: StoryEpisodeDef[] = [
         consequenceText: 'GM Sterling locks in a Steel Cage clash for tonight’s broadcast.',
         relationshipDelta: { respect: 14, rivalry: 16 },
         targetActorId: 'marcus_cage',
-        launchMatchType: 'steel_cage',
+        launchMatchType: 'no_dq',
       },
     ],
     endingSummary: 'The parking garage incident shook the entire pre-show broadcast.',
@@ -155,7 +155,7 @@ export const BUILT_IN_STORY_EPISODES: StoryEpisodeDef[] = [
         consequenceText: 'High mutual respect earned—the Ladder Match is official!',
         relationshipDelta: { trust: 14, respect: 16, loyalty: 10 },
         targetActorId: 'rhea_vance',
-        launchMatchType: 'ladder',
+        launchMatchType: 'no_dq',
       },
       {
         id: 'd_ambush_signing',

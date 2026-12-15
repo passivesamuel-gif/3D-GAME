@@ -34,8 +34,6 @@ export type MatchType =
   | 'triple_threat'
   | 'fatal_four_way'
   | 'tag_team'
-  | 'steel_cage'
-  | 'ladder'
   | 'elimination_chamber';
 
 export interface MatchTypeDef {
@@ -96,20 +94,7 @@ export const MATCH_TYPE_DEFS: MatchTypeDef[] = [
     minWrestlers: 4,
     maxWrestlers: 4,
   },
-  {
-    id: 'steel_cage',
-    label: 'Steel Cage Match',
-    description: 'Pin inside the steel enclosure or escape over top [E]',
-    minWrestlers: 2,
-    maxWrestlers: 4,
-  },
-  {
-    id: 'ladder',
-    label: 'Ladder Match',
-    description: 'Climb center ladder [E] to unhook the championship gold',
-    minWrestlers: 2,
-    maxWrestlers: 4,
-  },
+
   {
     id: 'elimination_chamber',
     label: 'Elimination Chamber',
@@ -151,7 +136,6 @@ export interface PPVMatchStartOptions {
   ppvEventId: string;
   playEntrances?: boolean;
   playerHpBonus?: number;
-  includeInRingAnnounceTable?: boolean;
 }
 
 export interface CombatHUDState {
@@ -159,7 +143,6 @@ export interface CombatHUDState {
   matchType: MatchType;
   ppvEventName: string;
   participantCount: number;
-  ladderProgress: number;
   specialPrompt: string | null;
   matchTimer: number;
   pinCount: number;
@@ -175,7 +158,6 @@ export interface CombatHUDState {
     momentum: number;
     heldWeaponLabel: string | null;
     nearbyWeaponLabel: string | null;
-    nearUnderRingStash: boolean;
     canEnterExitRing: boolean;
   } | null;
   opponent: {
@@ -300,80 +282,12 @@ export class CombatEngine {
     for (const m of this.structureMaterials) m.dispose();
     this.structureGeometries = [];
     this.structureMaterials = [];
-    this.beltRewardMesh = null;
-    this.cageDoorPivot = null;
-    this.ladderProgress = 0;
   }
 
-  private buildMatchStructures(type: MatchType, includeInRingAnnounceTable = false): void {
+  private buildMatchStructures(type: MatchType): void {
     this.clearMatchStructures();
 
-    if (includeInRingAnnounceTable) {
-      this.deps.weapons.spawnFromUnderRing(
-        'announce_table',
-        new THREE.Vector3(0, ARENA_CONSTANTS.CANVAS_Y, -2.05),
-        0,
-        'world',
-      );
-    }
-
-    if (type === 'steel_cage') {
-      const cage = buildSteelCageAsset(this.deps.propResources);
-      this.cageDoorPivot = cage.doorPivot;
-      this.matchStructuresGroup.add(cage.group);
-    } else if (type === 'ladder') {
-      const goldMat = new THREE.MeshStandardMaterial({
-        color: 0xfacc15,
-        metalness: 0.9,
-        roughness: 0.2,
-        emissive: new THREE.Color(0x92400e),
-        emissiveIntensity: 0.35,
-      });
-      const strapMat = new THREE.MeshStandardMaterial({
-        color: 0x0f172a,
-        roughness: 0.75,
-        metalness: 0.1,
-      });
-      const cableMat = new THREE.MeshStandardMaterial({
-        color: 0x94a3b8,
-        metalness: 0.8,
-        roughness: 0.3,
-      });
-      this.structureMaterials.push(goldMat, strapMat, cableMat);
-
-      const cableGeo = new THREE.CylinderGeometry(0.015, 0.015, 5.2, 6);
-      const strapGeo = new THREE.BoxGeometry(0.55, 0.16, 0.04);
-      const plateGeo = new THREE.CylinderGeometry(0.16, 0.16, 0.045, 16);
-      this.structureGeometries.push(cableGeo, strapGeo, plateGeo);
-
-      // Tall 10-step Aluminum A-Frame Ladder at ring center
-      const tallLadder = buildAFrameLadderAsset('tall', this.deps.propResources);
-      tallLadder.position.set(0, ARENA_CONSTANTS.CANVAS_Y, 0);
-      this.matchStructuresGroup.add(tallLadder);
-
-      // Secondary Standard 6-Step A-Frame Ladder at ringside so both sizes are immediately playable
-      this.deps.weapons.spawnFromUnderRing(
-        'ladder_medium',
-        new THREE.Vector3(-4.55, ARENA_CONSTANTS.RINGSIDE_FLOOR_Y, -1.9),
-        Math.PI / 5,
-        'world',
-      );
-
-      // Suspended Championship Gold + Cable above ring center
-      const cable = new THREE.Mesh(cableGeo, cableMat);
-      cable.position.set(0, ARENA_CONSTANTS.CANVAS_Y + 6.9, 0);
-      this.matchStructuresGroup.add(cable);
-
-      const beltGroup = new THREE.Group();
-      beltGroup.position.set(0, ARENA_CONSTANTS.CANVAS_Y + 4.3, 0);
-      const strap = new THREE.Mesh(strapGeo, strapMat);
-      const centerPlate = new THREE.Mesh(plateGeo, goldMat);
-      centerPlate.rotation.x = Math.PI / 2;
-      centerPlate.position.z = 0.025;
-      beltGroup.add(strap, centerPlate);
-      this.beltRewardMesh = beltGroup;
-      this.matchStructuresGroup.add(beltGroup);
-    } else if (type === 'elimination_chamber') {
+    if (type === 'elimination_chamber') {
       const darkSteelMat = new THREE.MeshStandardMaterial({
         color: 0x334155,
         metalness: 0.88,
@@ -515,7 +429,6 @@ export class CombatEngine {
       ppvEventId,
       playEntrances = true,
       playerHpBonus = 0,
-      includeInRingAnnounceTable = matchType === 'no_dq',
     } = options;
 
     this.clearActors();
@@ -568,7 +481,7 @@ export class CombatEngine {
     this.referee.rotationY = ARENA_COORDINATES.spawns.referee.rotationY;
     this.referee.update(0.016);
 
-    this.buildMatchStructures(matchType, includeInRingAnnounceTable);
+    this.buildMatchStructures(matchType);
 
     if (playEntrances) {
       this.placeSecondaryParticipantsInRing();
@@ -1067,9 +980,7 @@ export class CombatEngine {
         }
       }
 
-      if (actor.stunTimer > 0 && actor.velocity.length() > 4.2) {
-        this.checkTableBreakNear(actor.position, actor);
-      }
+
     }
 
     if (this.deps.isExternalZone?.()) {
@@ -1120,28 +1031,6 @@ export class CombatEngine {
   private handlePlayerCombatActions(p1: WrestlerActor, p2: WrestlerActor, dt: number): void {
     const dist = p1.position.distanceTo(p2.position);
 
-    // Ladder Match: Climb & unhook gold belt near ring center while holding or tapping [E]
-    if (this.phase === 'match' && this.matchType === 'ladder' && p1.insideRing) {
-      const centerDist = Math.hypot(p1.position.x, p1.position.z);
-      if (centerDist < 1.35 && this.input.weaponAction) {
-        const oppClose = this.allActiveFighters().some(
-          (f) => f !== p1 && !f.isGrounded && f.position.distanceTo(p1.position) < 1.35,
-        );
-        if (!oppClose) {
-          this.ladderProgress = Math.min(100, this.ladderProgress + 34 * dt);
-          p1.setAction('taunt', 0.2);
-          if (this.ladderProgress >= 100) {
-            this.declareWinner(p1, p2, 'LADDER CHAMPIONSHIP RETRIEVAL');
-            return;
-          }
-        } else {
-          this.showBanner('KNOCK DOWN OPPONENTS BEFORE CLIMBING!', 1.4);
-        }
-      } else if (!this.input.weaponAction && this.ladderProgress > 0) {
-        this.ladderProgress = Math.max(0, this.ladderProgress - 12 * dt);
-      }
-    }
-
     if (this.consumeEdge('taunt')) {
       p1.setAction('taunt', 1.1);
       p1.momentum = Math.min(100, p1.momentum + 14);
@@ -1188,24 +1077,6 @@ export class CombatEngine {
   }
 
   private handleWeaponOrRingTransition(actor: WrestlerActor, nearestHostile: WrestlerActor): void {
-    // Steel Cage Escape Check when near cage wall & an opponent is weakened/stunned
-    if (this.phase === 'match' && this.matchType === 'steel_cage' && actor.insideRing) {
-      const edgeDist = Math.max(Math.abs(actor.position.x), Math.abs(actor.position.z));
-      if (edgeDist > 2.35) {
-        const stunned = nearestHostile.isGrounded || nearestHostile.hp < nearestHostile.maxHp * 0.45;
-        if (stunned) {
-          this.declareWinner(actor, nearestHostile, 'STEEL CAGE ESCAPE');
-          return;
-        }
-        this.showBanner('WEAKEN OR STUN OPPONENT BELOW 45% HP TO ESCAPE CAGE!', 1.8);
-        return;
-      }
-    }
-
-    if (this.matchType === 'ladder' && Math.hypot(actor.position.x, actor.position.z) < 1.35) {
-      return;
-    }
-
     if (actor.heldWeapon) {
       const w = actor.detachWeapon()!;
       _tmpVec.set(
@@ -1224,24 +1095,14 @@ export class CombatEngine {
     }
 
     const nearWeapon = this.deps.weapons.findNearestRetrievable(actor.position, 2.35);
-    if (actor.id === this.player?.id && this.isNearAnnounceFixture(actor.position, nearWeapon)) {
-      (this.onUnderRingPickerRequest ?? this.deps.onOpenUnderRingPicker)?.();
-      return;
-    }
-
-    if (nearWeapon && nearWeapon.kind !== 'announce_table' && (!actor.insideRing || nearWeapon.state === 'world')) {
+    if (nearWeapon && (!actor.insideRing || nearWeapon.state === 'world')) {
       this.deps.weapons.retrieveWeapon(nearWeapon, actor.id);
       actor.attachWeapon(nearWeapon);
-      this.showBanner(
-        nearWeapon.isTable || nearWeapon.isLadder
-          ? `CARRYING ${nearWeapon.label.toUpperCase()}`
-          : `EQUIPPED ${nearWeapon.label.toUpperCase()}`,
-        1.5,
-      );
+      this.showBanner(`EQUIPPED ${nearWeapon.label.toUpperCase()}`, 1.5);
       return;
     }
 
-    if (this.phase === 'match' && this.matchType !== 'steel_cage') {
+    if (this.phase === 'match') {
       if (actor.insideRing) {
         const edgeDist = Math.max(Math.abs(actor.position.x), Math.abs(actor.position.z));
         if (edgeDist > 2.35) {
@@ -1264,59 +1125,6 @@ export class CombatEngine {
         }
       }
     }
-  }
-
-  public pullWeaponFromUnderRing(kind: WeaponKind): void {
-    if (!this.player) return;
-    if (this.player.heldWeapon) {
-      const prev = this.player.detachWeapon()!;
-      this.deps.weapons.dropWeapon(prev, this.player.position.clone(), this.player.rotationY);
-    }
-
-    const def = UNDER_RING_WEAPON_CATALOG.find((c) => c.kind === kind) ?? UNDER_RING_WEAPON_CATALOG[0];
-    if (!def.isBreakableTable && !def.isLadder) {
-      const entity = this.deps.weapons.spawnFromUnderRing(
-        kind,
-        this.player.position,
-        this.player.rotationY,
-        'held',
-      );
-      this.deps.weapons.retrieveWeapon(entity, this.player.id);
-      this.player.attachWeapon(entity);
-      this.showBanner(`PULLED ${entity.label.toUpperCase()}`, 1.7);
-    } else {
-      const dropPos = new THREE.Vector3(
-        this.player.position.x + Math.sin(this.player.rotationY) * 1.35,
-        this.player.position.y,
-        this.player.position.z + Math.cos(this.player.rotationY) * 1.35,
-      );
-      if (this.player.insideRing) {
-        dropPos.x = THREE.MathUtils.clamp(dropPos.x, -2.25, 2.25);
-        dropPos.z = THREE.MathUtils.clamp(dropPos.z, -2.25, 2.25);
-      } else {
-        dropPos.x = THREE.MathUtils.clamp(dropPos.x, -5.8, 5.8);
-        dropPos.z = THREE.MathUtils.clamp(dropPos.z, -5.8, 5.8);
-      }
-      dropPos.y = getArenaGroundHeightAt(dropPos.x, dropPos.z, this.player.insideRing);
-      this.deps.weapons.spawnFromUnderRing(kind, dropPos, this.player.rotationY, 'world');
-      this.showBanner(`SET ${def.label.toUpperCase()}!`, 1.8);
-    }
-    this.emitHUDNow();
-  }
-
-  private isNearAnnounceFixture(pos: THREE.Vector3, nearWeapon: WeaponEntity | null): boolean {
-    if (nearWeapon?.kind === 'announce_table') return true;
-    const desk = ARENA_COORDINATES.commentaryArea.deskPosition;
-    if (Math.hypot(pos.x - desk.x, pos.z - desk.z) < 2.65 && Math.abs(pos.y - desk.y) < 1.2) {
-      return true;
-    }
-    return this.deps.weapons.weapons.some(
-      (w) =>
-        w.kind === 'announce_table' &&
-        w.state === 'world' &&
-        Math.abs(w.position.y - pos.y) < 1.2 &&
-        Math.hypot(w.position.x - pos.x, w.position.z - pos.z) < 2.45,
-    );
   }
 
   private executeStrike(
@@ -1395,8 +1203,6 @@ export class CombatEngine {
     attacker.momentum = Math.min(100, attacker.momentum + 22);
     this.knockDownActor(defender, 2.2);
 
-    this.checkTableBreakNear(defender.position, defender);
-
     void this.deps.assetManager.audio.play('mat_slam_heavy', { position: defender.position });
     this.deps.assetManager.audio.triggerCrowdEvent('heavy_attack');
     this.deps.crowd.setExcitement(0.92);
@@ -1415,7 +1221,6 @@ export class CombatEngine {
     attacker.setAction('finisher', 0.85);
     defender.hp = Math.max(0, defender.hp - 30);
     this.knockDownActor(defender, 4.2);
-    this.checkTableBreakNear(defender.position, defender);
 
     void this.deps.assetManager.audio.play('mat_slam_heavy', { position: defender.position });
     void this.deps.assetManager.audio.play('commentary_big_move');
@@ -1425,28 +1230,6 @@ export class CombatEngine {
 
     if (defender.hp <= 0 && this.phase === 'brawl') {
       this.declareWinner(attacker, defender);
-    }
-  }
-
-  private checkTableBreakNear(pos: THREE.Vector3, victim: WrestlerActor): void {
-    for (const w of this.deps.weapons.weapons) {
-      if (!w.isTable || w.state !== 'world') continue;
-      if (Math.abs(w.position.y - pos.y) > 1.3) continue;
-      if (Math.hypot(w.position.x - pos.x, w.position.z - pos.z) < 1.75) {
-        const isAnnounce = w.kind === 'announce_table';
-        this.deps.weapons.breakTable(w);
-        victim.hp = Math.max(0, victim.hp - (isAnnounce ? 28 : 22));
-        victim.stunTimer = Math.max(victim.stunTimer, 4.0);
-        victim.velocity.multiplyScalar(0.15);
-        this.knockDownActor(victim, 3.6);
-        this.showBanner(
-          isAnnounce ? 'THROUGH THE ANNOUNCE TABLE!!' : 'THROUGH THE WOODEN TABLE!!',
-          2.5,
-        );
-        void this.deps.assetManager.audio.play('mat_slam_heavy', { position: pos });
-        this.deps.crowd.setExcitement(1.0);
-        break;
-      }
     }
   }
 
@@ -1538,9 +1321,6 @@ export class CombatEngine {
     this.pinInitiator = null;
     this.pinTarget = null;
     this.winnerName = winner.profile.name;
-    if (method === 'STEEL CAGE ESCAPE' && this.cageDoorPivot) {
-      this.cageDoorPivot.rotation.y = 1.42;
-    }
     winner.setAction('victory', 99);
     loser.isGrounded = true;
     loser.setAction('knockdown', 99);
@@ -1565,7 +1345,7 @@ export class CombatEngine {
       return;
     }
 
-    if (this.phase === 'match' && this.matchType !== 'steel_cage' && ai.insideRing !== target.insideRing) {
+    if (this.phase === 'match' && ai.insideRing !== target.insideRing) {
       if (ai.insideRing) {
         ai.insideRing = false;
         ai.position.set(0, ARENA_CONSTANTS.RINGSIDE_FLOOR_Y, 3.8);
@@ -1610,22 +1390,6 @@ export class CombatEngine {
   }
 
   private computeSpecialPrompt(p1: WrestlerActor | null, p2: WrestlerActor | null): string | null {
-    if (!p1 || this.phase !== 'match') return null;
-    if (this.matchType === 'ladder' && p1.insideRing && Math.hypot(p1.position.x, p1.position.z) < 1.35) {
-      return `Hold [E] Climb Ladder & Unhook Belt (${Math.round(this.ladderProgress)}%)`;
-    }
-    if (
-      this.matchType === 'steel_cage' &&
-      p1.insideRing &&
-      Math.max(Math.abs(p1.position.x), Math.abs(p1.position.z)) > 2.35
-    ) {
-      const target = p2 ? this.findNearestHostile(p1) ?? p2 : null;
-      const canEscape = target && (target.isGrounded || target.hp < target.maxHp * 0.45);
-      return canEscape ? '[E] Escape Steel Cage to Win!' : 'Weaken Rival < 45% HP to Escape Cage';
-    }
-    if (this.isNearAnnounceFixture(p1.position, this.getNearbyWeaponPrompt())) {
-      return '[E] / [U] Under-Ring Weapons Stash (10 Options)';
-    }
     return null;
   }
 
@@ -1635,24 +1399,16 @@ export class CombatEngine {
     const nearWep = this.getNearbyWeaponPrompt();
     const canClimb =
       this.phase === 'match' &&
-      this.matchType !== 'steel_cage' &&
       Boolean(p1) &&
       (p1!.insideRing
         ? Math.max(Math.abs(p1!.position.x), Math.abs(p1!.position.z)) > 2.35
         : Math.abs(p1!.position.x) <= 4.35 && Math.abs(p1!.position.z) <= 4.35);
-
-    const nearUnderRingStash =
-      (this.phase === 'match' || this.phase === 'brawl') &&
-      Boolean(p1) &&
-      ((!p1!.insideRing && Math.max(Math.abs(p1!.position.x), Math.abs(p1!.position.z)) <= 4.75) ||
-        this.isNearAnnounceFixture(p1!.position, nearWep));
 
     this.deps.onHUDUpdate?.({
       phase: this.phase,
       matchType: this.matchType,
       ppvEventName: this.ppvEventName,
       participantCount: 2 + this.extraActors.length,
-      ladderProgress: Math.round(this.ladderProgress),
       specialPrompt: this.computeSpecialPrompt(p1, p2),
       matchTimer: this.matchTimer,
       pinCount: this.pinCount,
@@ -1668,9 +1424,7 @@ export class CombatEngine {
             stamina: Math.round(p1.stamina),
             momentum: Math.round(p1.momentum),
             heldWeaponLabel: p1.heldWeapon?.label ?? null,
-            nearbyWeaponLabel:
-              nearWep && nearWep.kind !== 'announce_table' ? nearWep.label : null,
-            nearUnderRingStash,
+            nearbyWeaponLabel: nearWep?.label ?? null,
             canEnterExitRing: canClimb,
           }
         : null,

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import {
   Award,
   Briefcase,
@@ -10,7 +10,6 @@ import {
   FastForward,
   FileText,
   Globe,
-  Hammer,
   Lightbulb,
   MapPin,
   MonitorPlay,
@@ -20,7 +19,6 @@ import {
   Users,
   X,
 } from 'lucide-react';
-import { UNDER_RING_WEAPON_CATALOG, UnderRingWeaponOption } from '../arena/buildWeapons';
 import { ArenaController } from '../arena/WrestlingArenaScene';
 import { BACKSTAGE_ROOMS, BackstageRoomId } from '../backstage/buildBackstage';
 import { WRESTLER_ROSTER } from '../entrances/wrestlerProfiles';
@@ -58,7 +56,6 @@ export function GameShellUI({
   const [garageOpen, setGarageOpen] = useState(false);
   const [garageCount, setGarageCount] = useState(() => getRegisteredVehicles().length);
   const [reportOpen, setReportOpen] = useState(false);
-  const [underRingOpen, setUnderRingOpen] = useState(false);
   const [controllerVisible, setControllerVisible] = useState(true);
 
   const [bookingOpponent, setBookingOpponent] = useState(WRESTLER_ROSTER[1].id);
@@ -89,7 +86,6 @@ export function GameShellUI({
       storyCreatorOpen ||
       garageOpen ||
       reportOpen ||
-      underRingOpen ||
       storySnap?.dialogue ||
       storySnap?.inspectModal ||
       storySnap?.bookingPanelOpen ||
@@ -98,38 +94,6 @@ export function GameShellUI({
       storySnap?.endingSummary ||
       combatHud?.winnerName,
   );
-
-  useEffect(() => {
-    if (!controller) return;
-    controller.combat.onUnderRingPickerRequest = () => setUnderRingOpen(true);
-    return () => {
-      controller.combat.onUnderRingPickerRequest = undefined;
-    };
-  }, [controller]);
-
-  useEffect(() => {
-    const onKeyDown = (e: KeyboardEvent) => {
-      const target = e.target as HTMLElement | null;
-      if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT')) {
-        return;
-      }
-      if (e.key === 'Escape' && underRingOpen) {
-        setUnderRingOpen(false);
-        return;
-      }
-      if (
-        (e.key === 'u' || e.key === 'U') &&
-        (phase === 'match' || phase === 'brawl') &&
-        combatHud?.player?.nearUnderRingStash &&
-        !anyModalBlockingPad
-      ) {
-        e.preventDefault();
-        setUnderRingOpen(true);
-      }
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [phase, combatHud?.player?.nearUnderRingStash, anyModalBlockingPad, underRingOpen]);
 
   return (
     <>
@@ -950,16 +914,7 @@ export function GameShellUI({
                   COUNT: {combatHud.pinCount}
                 </div>
               )}
-              {combatHud.matchType === 'ladder' && combatHud.ladderProgress > 0 && (
-                <div className="mt-1 w-28 mx-auto">
-                  <div className="h-1.5 rounded bg-slate-800 overflow-hidden">
-                    <div
-                      className="h-full bg-amber-400"
-                      style={{ width: `${combatHud.ladderProgress}%` }}
-                    />
-                  </div>
-                </div>
-              )}
+
             </div>
 
             {/* Opponent Meter */}
@@ -1024,102 +979,21 @@ export function GameShellUI({
             </div>
           )}
 
-          {/* Contextual Weapon / Apron / Cage / Ladder / Under-Ring Stash Prompt */}
+          {/* Contextual Weapon / Apron / Ladder Prompt */}
           {!combatHud.winnerName &&
             (combatHud.specialPrompt ||
               combatHud.player.nearbyWeaponLabel ||
-              combatHud.player.canEnterExitRing ||
-              combatHud.player.nearUnderRingStash) && (
-              <div className="fixed bottom-48 sm:bottom-44 left-1/2 -translate-x-1/2 z-20 flex flex-wrap items-center justify-center gap-2 pointer-events-none">
-                {(combatHud.specialPrompt ||
-                  combatHud.player.nearbyWeaponLabel ||
-                  combatHud.player.canEnterExitRing) && (
-                  <div className="rounded border border-amber-400/50 bg-[#080d11]/95 px-3 py-1 text-[11px] font-semibold text-amber-300 whitespace-nowrap">
-                    {combatHud.specialPrompt
-                      ? combatHud.specialPrompt
-                      : combatHud.player.nearbyWeaponLabel
-                        ? `[E] Grab ${combatHud.player.nearbyWeaponLabel}`
-                        : '[E] Climb In / Out of Ring'}
-                  </div>
-                )}
-                {combatHud.player.nearUnderRingStash && (
-                  <button
-                    type="button"
-                    onClick={() => setUnderRingOpen(true)}
-                    className="pointer-events-auto flex items-center gap-1.5 rounded border border-emerald-400/70 bg-[#080d11]/95 hover:bg-emerald-950 px-3 py-1 text-[11px] font-bold text-emerald-300 shadow-lg cursor-pointer whitespace-nowrap"
-                  >
-                    <Hammer className="w-3.5 h-3.5 text-emerald-400" />
-                    [U] Under-Ring Weapons ({UNDER_RING_WEAPON_CATALOG.length})
-                  </button>
-                )}
+              combatHud.player.canEnterExitRing) && (
+              <div className="fixed bottom-48 sm:bottom-44 left-1/2 -translate-x-1/2 z-20 pointer-events-none">
+                <div className="rounded border border-amber-400/50 bg-[#080d11]/95 px-3 py-1 text-[11px] font-semibold text-amber-300">
+                  {combatHud.specialPrompt
+                    ? combatHud.specialPrompt
+                    : combatHud.player.nearbyWeaponLabel
+                      ? `[E] Grab ${combatHud.player.nearbyWeaponLabel}`
+                      : '[E] Climb In / Out of Ring'}
+                </div>
               </div>
             )}
-
-          {/* 10-Option Under-Ring Weapons & Props Picker Modal */}
-          {underRingOpen && (
-            <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/75 p-4">
-              <div className="w-full max-w-2xl rounded-lg border border-emerald-500/50 bg-[#080d12] text-slate-100 shadow-2xl overflow-hidden flex flex-col max-h-[86vh]">
-                <div className="flex items-center justify-between border-b border-slate-800 px-5 py-3">
-                  <div className="flex items-center gap-2">
-                    <Hammer className="w-4 h-4 text-emerald-400" />
-                    <h2 className="text-sm font-bold uppercase tracking-wider">
-                      Under-Ring Weapons &amp; Match Props ({UNDER_RING_WEAPON_CATALOG.length} Options)
-                    </h2>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => setUnderRingOpen(false)}
-                    className="p-1 rounded hover:bg-slate-800 text-slate-400 hover:text-white cursor-pointer"
-                  >
-                    <X className="w-4 h-4" />
-                  </button>
-                </div>
-
-                <div className="p-4 overflow-y-auto space-y-4">
-                  {(
-                    [
-                      { key: 'strike', heading: 'Strike Weapons (Equip Directly)' },
-                      { key: 'table', heading: 'Breakable Folding Tables (Snap Into Two Halves)' },
-                      { key: 'ladder', heading: 'Aluminum A-Frame Ladders (6-Step & 10-Step)' },
-                      { key: 'announce', heading: 'Breakable Broadcast Announce Table' },
-                    ] as const
-                  ).map((section) => {
-                    const items = UNDER_RING_WEAPON_CATALOG.filter(
-                      (item) => item.category === section.key,
-                    );
-                    return (
-                      <div key={section.key} className="space-y-2">
-                        <div className="text-[11px] font-bold uppercase tracking-wider text-emerald-400">
-                          {section.heading}
-                        </div>
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                          {items.map((opt: UnderRingWeaponOption) => (
-                            <button
-                              key={opt.kind}
-                              type="button"
-                              onClick={() => {
-                                controller?.combat.pullWeaponFromUnderRing(opt.kind);
-                                setUnderRingOpen(false);
-                              }}
-                              className="p-3 rounded border border-slate-800 bg-slate-900 hover:border-emerald-400 hover:bg-emerald-500/10 text-left transition-colors cursor-pointer"
-                            >
-                              <div className="flex items-center justify-between gap-2">
-                                <span className="text-xs font-bold text-white">{opt.label}</span>
-                                <span className="text-[10px] font-semibold tabular-nums text-amber-300 shrink-0">
-                                  DMG {opt.damage}
-                                </span>
-                              </div>
-                              <div className="text-[11px] text-slate-400 mt-1">{opt.summary}</div>
-                            </button>
-                          ))}
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-            </div>
-          )}
 
           {/* Winner Post-Match Banner */}
           {combatHud.winnerName && (

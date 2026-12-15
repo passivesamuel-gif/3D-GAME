@@ -12,20 +12,14 @@ export type WeaponKind =
   | 'steel_chair'
   | 'kendo_stick'
   | 'baseball_bat'
-  | 'sledgehammer'
-  | 'table_oak'
-  | 'table_mahogany'
-  | 'table_black'
-  | 'ladder_medium'
-  | 'ladder_tall'
-  | 'announce_table';
+  | 'sledgehammer';
 
 export type WeaponState = 'stowed' | 'held' | 'world' | 'broken';
 
 export interface UnderRingWeaponOption {
   kind: WeaponKind;
   label: string;
-  category: 'strike' | 'table' | 'ladder' | 'announce';
+  category: 'strike';
   summary: string;
   damage: number;
   isBreakableTable: boolean;
@@ -67,60 +61,6 @@ export const UNDER_RING_WEAPON_CATALOG: readonly UnderRingWeaponOption[] = [
     summary: 'Devastating forged-steel hammer',
     damage: 32,
     isBreakableTable: false,
-    isLadder: false,
-  },
-  {
-    kind: 'table_oak',
-    label: 'Breakable Table (Natural Oak)',
-    category: 'table',
-    summary: 'Snaps into two halves on slam or finisher',
-    damage: 34,
-    isBreakableTable: true,
-    isLadder: false,
-  },
-  {
-    kind: 'table_mahogany',
-    label: 'Breakable Table (Dark Mahogany)',
-    category: 'table',
-    summary: 'Rich mahogany folding table that splits in two',
-    damage: 34,
-    isBreakableTable: true,
-    isLadder: false,
-  },
-  {
-    kind: 'table_black',
-    label: 'Breakable Table (Charcoal Wood)',
-    category: 'table',
-    summary: 'Dark charcoal wood-grain breakable table',
-    damage: 34,
-    isBreakableTable: true,
-    isLadder: false,
-  },
-  {
-    kind: 'ladder_medium',
-    label: 'A-Frame Ladder (Standard 6-Step)',
-    category: 'ladder',
-    summary: '1.95m aluminum step ladder for ring or ringside',
-    damage: 28,
-    isBreakableTable: false,
-    isLadder: true,
-  },
-  {
-    kind: 'ladder_tall',
-    label: 'A-Frame Ladder (Tall 10-Step)',
-    category: 'ladder',
-    summary: '3.35m tall aluminum ladder for high spots',
-    damage: 30,
-    isBreakableTable: false,
-    isLadder: true,
-  },
-  {
-    kind: 'announce_table',
-    label: 'Announce Table (Breakable)',
-    category: 'announce',
-    summary: 'Full sculpted broadcast table that splits on impact',
-    damage: 40,
-    isBreakableTable: true,
     isLadder: false,
   },
 ];
@@ -317,30 +257,6 @@ export function buildRingWeapons(
         return { mesh: buildBaseballBatMesh(woodMat, leatherMat) };
       case 'sledgehammer':
         return { mesh: buildSledgehammerMesh(woodMat, materials.silverHardware) };
-      case 'table_oak': {
-        const built = buildBreakableTableAsset('oak', propResources);
-        return { mesh: built.root, intactGroup: built.intactGroup, brokenGroup: built.brokenGroup };
-      }
-      case 'table_mahogany': {
-        const built = buildBreakableTableAsset('mahogany', propResources);
-        return { mesh: built.root, intactGroup: built.intactGroup, brokenGroup: built.brokenGroup };
-      }
-      case 'table_black': {
-        const built = buildBreakableTableAsset('black', propResources);
-        return { mesh: built.root, intactGroup: built.intactGroup, brokenGroup: built.brokenGroup };
-      }
-      case 'ladder_medium':
-        return { mesh: buildAFrameLadderAsset('medium', propResources) };
-      case 'ladder_tall':
-        return { mesh: buildAFrameLadderAsset('tall', propResources) };
-      case 'announce_table': {
-        const built = buildAnnounceTableAsset(propResources, materials, {
-          includeChairs: false,
-          breakable: true,
-          withBroadcastStripes: true,
-        });
-        return { mesh: built.root, intactGroup: built.intactGroup, brokenGroup: built.brokenGroup };
-      }
     }
   };
 
@@ -360,7 +276,7 @@ export function buildRingWeapons(
     mesh.rotation.copy(restRotation);
     group.add(mesh);
 
-    const durability = def.isBreakableTable ? 1 : def.isLadder ? 14 : kind === 'sledgehammer' ? 12 : 8;
+    const durability = kind === 'sledgehammer' ? 12 : 8;
     const audioKey =
       kind === 'steel_chair'
         ? 'steel_chair_hit'
@@ -383,8 +299,8 @@ export function buildRingWeapons(
       durability,
       maxDurability: durability,
       audioKey,
-      isTable: def.isBreakableTable,
-      isLadder: def.isLadder,
+      isTable: false,
+      isLadder: false,
       isDynamic,
       intactGroup,
       brokenGroup,
@@ -403,10 +319,6 @@ export function buildRingWeapons(
   registerWeapon('chair_east_1', 'steel_chair', [2.84, floorY + 0.06, -1.0], [0, -Math.PI / 2, 0]);
   registerWeapon('kendo_east_1', 'kendo_stick', [2.82, floorY + 0.08, 0.15], [0, -Math.PI / 2, 0]);
   registerWeapon('sledge_east_1', 'sledgehammer', [2.82, floorY + 0.08, 1.2], [0, -Math.PI / 2, 0]);
-
-  // South Apron Under-Ring Breakable Tables (Oak & Charcoal variants matching reference photos)
-  registerWeapon('table_south_oak', 'table_oak', [-1.1, floorY + 0.04, 2.72], [0, 0, 0]);
-  registerWeapon('table_south_black', 'table_black', [1.1, floorY + 0.04, 2.72], [0, 0, 0]);
 
   function spawnFromUnderRing(
     kind: WeaponKind,

@@ -33,7 +33,7 @@ export function PPVMatchModal({
   const [ppvEvents, setPpvEvents] = useState<PPVEventConfig[]>(() => getAllPPVEvents());
   const [selectedPpvId, setSelectedPpvId] = useState<string>('apex_wrestlemania');
   const [playEntrances, setPlayEntrances] = useState(true);
-  const [inRingAnnounceTable, setInRingAnnounceTable] = useState(true);
+
 
   const [builderOpen, setBuilderOpen] = useState(false);
   const [customName, setCustomName] = useState('APEX Cyber Sunday');
@@ -118,7 +118,6 @@ export function PPVMatchModal({
       matchType: activeMatchDef.id,
       ppvEventId: selectedPpv.id,
       playEntrances,
-      includeInRingAnnounceTable: inRingAnnounceTable,
     });
   };
 
